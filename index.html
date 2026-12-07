@@ -8,28 +8,6 @@
   <!-- SheetJS for reading & generating Excel (.xlsx / .xls / .csv) files -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
 
-#app-view:not(.hidden),
-    #app-view > .container,
-    .main-container {
-      display: block !important;
-      width: 100% !important;
-      max-width: 100% !important;
-    }
-
-    #editor-card {
-      width: 100%;
-      max-width: 860px;
-      margin: 0 0 24px 0 !important;
-      box-sizing: border-box;
-    }
-
-    .toolbar, .tabs {
-      width: 100%;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
   
   <style>
     :root { --primary: #0f172a; --accent: #2563eb; --bg: #f8fafc; --card: #ffffff; --border: #e2e8f0; }
@@ -103,6 +81,30 @@
       max-width: 820px;
       margin: 0 auto 24px auto;
     }
+
+#app-view:not(.hidden),
+    #app-view > .container,
+    .main-container {
+      display: block !important;
+      width: 100% !important;
+      max-width: 100% !important;
+    }
+
+    #editor-card {
+      width: 100%;
+      max-width: 860px;
+      margin: 0 0 24px 0 !important;
+      box-sizing: border-box;
+    }
+
+    .toolbar, .tabs {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    
   </style>
 </head>
 <body>
