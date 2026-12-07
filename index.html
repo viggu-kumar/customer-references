@@ -95,7 +95,11 @@
   <div id="app-view" class="container hidden">
     <header>
       <div>
-        <h1 style="margin:0;">Customer References</h1>
+<h1 style="margin:0;">
+          Customer References
+          <span id="until-date-badge" style="font-size:18px; font-weight:500; color:#2563eb;"></span>
+          <button id="edit-date-btn" class="outline hidden" style="padding:3px 8px; font-size:12px; margin-left:6px; vertical-align:middle;" onclick="manualUpdateUntilDate()">Edit Date</button>
+        </h1>
         <small id="user-role-label" style="color:#64748b;"></small>
       </div>
       <div class="header-actions">
@@ -267,6 +271,16 @@
         populateDropdowns();
         updateTabCounts();
         renderCards();
+        
+      });
+      // Listen to the "Until Date" setting in Firestore
+      onSnapshot(doc(db, "portalSettings", "general"), (docSnap) => {
+        const badge = document.getElementById("until-date-badge");
+        if (docSnap.exists() && docSnap.data().untilDate) {
+          badge.textContent = `(Until ${docSnap.data().untilDate})`;
+        } else {
+          badge.textContent = `(Until Dec 7, 2026)`;
+        }
       });
     }
 
@@ -484,6 +498,7 @@ function populateDropdowns() {
 
       const statusBox = document.getElementById("import-status");
       statusBox.textContent = "Reading Excel file and checking for duplicates...";
+  
       statusBox.classList.remove("hidden");
 
       try {
@@ -550,9 +565,11 @@ function populateDropdowns() {
         }
 
         statusBox.textContent = `Import complete: Added ${toInsert.length} unique customer(s), automatically removed ${duplicateCount} duplicate(s).`;
+        await promptUpdateUntilDate();
       } catch (err) {
         console.error(err);
         statusBox.textContent = `Import error: ${err.message}`;
+        
       }
     };
 
@@ -876,6 +893,30 @@ let authMode = "signin";
       window.scrollTo({ top: 0, behavior: "smooth" });
     };
 
+function getFormattedToday() {
+      return new Date().toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric"
+      });
+    }
+
+    async function promptUpdateUntilDate() {
+      const todayStr = getFormattedToday();
+      const shouldUpdate = confirm(`Do you want to update the portal heading date to "(Until ${todayStr})"?`);
+      if (shouldUpdate) {
+        await setDoc(doc(db, "portalSettings", "general"), { untilDate: todayStr }, { merge: true });
+      }
+    }
+
+    window.manualUpdateUntilDate = async () => {
+      const currentText = document.getElementById("until-date-badge").textContent.replace(/^\(Until\s*|\)$/g, "");
+      const newDate = prompt("Enter the 'Until' date to display in the heading:", currentText || getFormattedToday());
+      if (newDate && newDate.trim()) {
+        await setDoc(doc(db, "portalSettings", "general"), { untilDate: newDate.trim() }, { merge: true });
+      }
+    };
+    
     window.saveReference = async () => {
       const id = document.getElementById("edit-id").value;
       const selectedInd = document.getElementById("cust-industry-select").value;
@@ -899,6 +940,7 @@ let authMode = "signin";
         await updateDoc(doc(db, "references", id), payload);
       } else {
         await addDoc(collection(db, "references"), payload);
+        await promptUpdateUntilDate();
       }
       closeForm();
     };
