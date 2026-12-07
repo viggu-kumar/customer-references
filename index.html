@@ -22,17 +22,20 @@
     input[type="file"] { padding: 7px; background: #f8fafc; }
     label { font-size: 13px; font-weight: 600; color: #334155; display: block; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; flex-direction: column; justify-content: space-between; }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
     .toolbar { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
     .toolbar input { flex: 2; min-width: 220px; margin: 0; }
-    .toolbar select { flex: 1; min-width: 180px; margin: 0; }
+    .toolbar select { flex: 1; min-width: 170px; margin: 0; }
     .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
     .tab { background: #e2e8f0; color: var(--primary); }
     .tab.active { background: var(--accent); color: #fff; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
     .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+    .badge-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
     .cust-logo { max-height: 42px; max-width: 120px; object-fit: contain; border-radius: 4px; background: #fff; padding: 2px; border: 1px solid #f1f5f9; }
     .badge { display: inline-block; background: #dbeafe; color: #1e40af; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+    .badge.year { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+    .product-pill { display: inline-block; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; margin-bottom: 8px; }
     .cs-section { margin-top: 10px; font-size: 13.5px; line-height: 1.5; color: #1e293b; }
     .cs-label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #2563eb; margin-bottom: 2px; }
     .card-actions { margin-top: 16px; padding-top: 12px; border-top: 1px solid #f1f5f9; display: flex; gap: 8px; flex-wrap: wrap; }
@@ -108,15 +111,26 @@
             <option value="Others">Others</option>
           </select>
         </div>
+        <div>
+          <label>Year of Sale</label>
+          <input type="text" id="cust-year" placeholder="e.g., 2025" />
+        </div>
       </div>
 
       <div class="form-grid">
         <div>
-          <label>Industry / Solution Summary</label>
-          <input type="text" id="cust-industry" placeholder="e.g., Government - HCI Migration" />
+          <label>Industry</label>
+          <input type="text" id="cust-industry" placeholder="e.g., Government, Banking, Telecom" />
         </div>
         <div>
-          <label>Upload Customer Logo (PNG/JPG/SVG) or Paste URL</label>
+          <label>Products Deployed</label>
+          <input type="text" id="cust-products" placeholder="e.g., Sangfor HCI, aStor, NGAF" />
+        </div>
+      </div>
+
+      <div>
+        <label>Upload Customer Logo (PNG/JPG/SVG) or Paste URL</label>
+        <div class="form-grid">
           <input type="file" id="cust-logo-file" accept="image/*" onchange="handleLogoFile(event)" />
           <input type="url" id="cust-logo" placeholder="Or paste logo image URL (https://...)" oninput="previewLogoUrl(this.value)" />
         </div>
@@ -142,11 +156,14 @@
       </div>
     </div>
 
-    <!-- SEARCH & INDUSTRY FILTER BAR -->
+    <!-- SEARCH, INDUSTRY & YEAR FILTER BAR -->
     <div class="toolbar">
-      <input type="text" id="search-input" placeholder="Search customer, challenge, solution, or outcome..." oninput="applyFilters()" />
+      <input type="text" id="search-input" placeholder="Search customer, product, industry, or case study..." oninput="applyFilters()" />
       <select id="industry-filter" onchange="applyFilters()">
         <option value="All">All Industries</option>
+      </select>
+      <select id="year-filter" onchange="applyFilters()">
+        <option value="All">All Years</option>
       </select>
     </div>
 
@@ -216,7 +233,7 @@
       const q = query(collection(db, "references"), orderBy("name"));
       onSnapshot(q, (snapshot) => {
         allReferences = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-        populateIndustryDropdown();
+        populateDropdowns();
         updateTabCounts();
         renderCards();
       });
@@ -234,18 +251,32 @@
       });
     }
 
-    function populateIndustryDropdown() {
-      const select = document.getElementById("industry-filter");
-      const currentVal = select.value;
+    function populateDropdowns() {
+      // Industry Dropdown
+      const indSelect = document.getElementById("industry-filter");
+      const currentInd = indSelect.value;
       const industries = [...new Set(allReferences.map(r => r.industry).filter(Boolean))].sort();
-      select.innerHTML = `<option value="All">All Industries (${industries.length})</option>`;
+      indSelect.innerHTML = `<option value="All">All Industries (${industries.length})</option>`;
       industries.forEach(ind => {
         const opt = document.createElement("option");
         opt.value = ind;
         opt.textContent = ind;
-        select.appendChild(opt);
+        indSelect.appendChild(opt);
       });
-      if (industries.includes(currentVal)) select.value = currentVal;
+      if (industries.includes(currentInd)) indSelect.value = currentInd;
+
+      // Year Dropdown
+      const yearSelect = document.getElementById("year-filter");
+      const currentYear = yearSelect.value;
+      const years = [...new Set(allReferences.map(r => String(r.yearOfSale || "").trim()).filter(Boolean))].sort().reverse();
+      yearSelect.innerHTML = `<option value="All">All Years</option>`;
+      years.forEach(yr => {
+        const opt = document.createElement("option");
+        opt.value = yr;
+        opt.textContent = yr;
+        yearSelect.appendChild(opt);
+      });
+      if (years.includes(currentYear)) yearSelect.value = currentYear;
     }
 
     window.applyFilters = () => renderCards();
@@ -254,21 +285,25 @@
       const grid = document.getElementById("references-grid");
       const searchTerm = document.getElementById("search-input").value.trim().toLowerCase();
       const selectedIndustry = document.getElementById("industry-filter").value;
+      const selectedYear = document.getElementById("year-filter").value;
       grid.innerHTML = "";
 
       const filtered = allReferences.filter(item => {
         const matchesRegion = currentRegion === "All" || item.region === currentRegion;
         const matchesIndustry = selectedIndustry === "All" || item.industry === selectedIndustry;
+        const matchesYear = selectedYear === "All" || String(item.yearOfSale || "").trim() === selectedYear;
         const searchableText = [
           item.name,
           item.industry,
+          item.products,
+          item.yearOfSale,
           item.challenge,
           item.solution,
           item.outcome,
           item.caseStudy
         ].filter(Boolean).join(" ").toLowerCase();
         const matchesSearch = !searchTerm || searchableText.includes(searchTerm);
-        return matchesRegion && matchesIndustry && matchesSearch;
+        return matchesRegion && matchesIndustry && matchesYear && matchesSearch;
       });
 
       if (filtered.length === 0) {
@@ -282,6 +317,14 @@
 
         const logoHtml = item.logoUrl
           ? `<img src="${escapeHtml(item.logoUrl)}" alt="${escapeHtml(item.name)} logo" class="cust-logo" onerror="this.style.display='none'" />`
+          : "";
+
+        const yearBadgeHtml = item.yearOfSale
+          ? `<span class="badge year">${escapeHtml(String(item.yearOfSale))}</span>`
+          : "";
+
+        const productsHtml = item.products
+          ? `<div><span class="product-pill">Products: ${escapeHtml(item.products)}</span></div>`
           : "";
 
         let detailsHtml = "";
@@ -304,11 +347,15 @@
         card.innerHTML = `
           <div>
             <div class="card-top">
-              <span class="badge">${escapeHtml(item.region)}</span>
+              <div class="badge-group">
+                <span class="badge">${escapeHtml(item.region)}</span>
+                ${yearBadgeHtml}
+              </div>
               ${logoHtml}
             </div>
             <h3 style="margin:6px 0 4px;">${escapeHtml(item.name)}</h3>
-            <div style="font-size:13px; color:#475569; margin-bottom:10px;"><strong>${escapeHtml(item.industry || "General")}</strong></div>
+            <div style="font-size:13px; color:#475569; margin-bottom:8px;"><strong>${escapeHtml(item.industry || "General")}</strong></div>
+            ${productsHtml}
             ${detailsHtml}
           </div>
           <div class="card-actions">
@@ -328,17 +375,17 @@
       return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
     }
 
-    // --- EXCEL SAMPLE GENERATOR ---
+    // --- EXCEL SAMPLE GENERATOR (5 COLUMNS) ---
     window.downloadSampleExcel = () => {
       const sampleRows = [
-        { "Customer Name": "Ministry of Finance", "Team": "UAE", "Industry": "Government" },
-        { "Customer Name": "Oman Broadband", "Team": "Oman", "Industry": "Telecom" },
-        { "Customer Name": "Cairo National Bank", "Team": "Egypt", "Industry": "Banking & Finance" },
-        { "Customer Name": "Johannesburg Metro", "Team": "South Africa", "Industry": "Public Sector" },
-        { "Customer Name": "Gulf Logistics Group", "Team": "Others", "Industry": "Supply Chain" }
+        { "Customer Name": "Ministry of Finance", "Team": "UAE", "Industry": "Government", "Products": "Sangfor HCI, aStor", "Year of Sale": 2025 },
+        { "Customer Name": "Oman Broadband", "Team": "Oman", "Industry": "Telecom", "Products": "Sangfor Hypervisor (aSV)", "Year of Sale": 2026 },
+        { "Customer Name": "Cairo National Bank", "Team": "Egypt", "Industry": "Banking & Finance", "Products": "Sangfor HCI, NGAF", "Year of Sale": 2024 },
+        { "Customer Name": "Johannesburg Metro", "Team": "South Africa", "Industry": "Public Sector", "Products": "Sangfor VDI", "Year of Sale": 2025 },
+        { "Customer Name": "Gulf Logistics Group", "Team": "Others", "Industry": "Supply Chain", "Products": "Sangfor HCI", "Year of Sale": 2026 }
       ];
       const worksheet = XLSX.utils.json_to_sheet(sampleRows);
-      worksheet["!cols"] = [{ wch: 28 }, { wch: 16 }, { wch: 24 }];
+      worksheet["!cols"] = [{ wch: 28 }, { wch: 16 }, { wch: 22 }, { wch: 28 }, { wch: 15 }];
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, worksheet, "Customers");
       XLSX.writeFile(workbook, "Customer_References_Template.xlsx");
@@ -372,7 +419,6 @@
         const buffer = await file.arrayBuffer();
         const workbook = XLSX.read(buffer, { type: "array" });
         const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-        // Read as array of arrays so Column 1, 2, 3 position works regardless of exact header spelling
         const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: "" });
 
         if (rows.length === 0) {
@@ -380,25 +426,21 @@
           return;
         }
 
-        // Detect and skip header row if Column 1 looks like a title
         const firstCell = String(rows[0][0] || "").trim().toLowerCase();
         const startIdx = (firstCell === "customer" || firstCell === "customer name" || firstCell === "name" || firstCell === "account") ? 1 : 0;
 
-        // Track existing customer names (normalized lowercase) to prevent duplicates
         const seenNames = new Set(allReferences.map(r => String(r.name || "").trim().toLowerCase()));
         const toInsert = [];
         let duplicateCount = 0;
-        let emptyCount = 0;
 
         for (let i = startIdx; i < rows.length; i++) {
           const rawName = String(rows[i][0] || "").trim();
           const rawTeam = String(rows[i][1] || "").trim();
           const rawIndustry = String(rows[i][2] || "").trim();
+          const rawProducts = String(rows[i][3] || "").trim();
+          const rawYear = String(rows[i][4] || "").trim();
 
-          if (!rawName) {
-            emptyCount++;
-            continue;
-          }
+          if (!rawName) continue;
 
           const normalizedKey = rawName.toLowerCase();
           if (seenNames.has(normalizedKey)) {
@@ -411,6 +453,8 @@
             name: rawName,
             region: normalizeRegion(rawTeam),
             industry: rawIndustry || "General",
+            products: rawProducts,
+            yearOfSale: rawYear,
             logoUrl: "",
             challenge: "",
             solution: "",
@@ -423,7 +467,6 @@
           return;
         }
 
-        // Write in Firestore batches of 450 documents
         const chunkSize = 450;
         for (let i = 0; i < toInsert.length; i += chunkSize) {
           const batch = writeBatch(db);
@@ -498,6 +541,14 @@
         ? `<img src="${escapeHtml(item.logoUrl)}" alt="Logo" style="max-height:56px; max-width:160px; object-fit:contain;" onerror="this.style.display='none'" />`
         : "";
 
+      const yearHtml = item.yearOfSale
+        ? `<span style="background:#f1f5f9; color:#334155; border:1px solid #cbd5e1; padding:4px 10px; border-radius:4px; font-size:12px; font-weight:700; margin-left:6px;">Year: ${escapeHtml(String(item.yearOfSale))}</span>`
+        : "";
+
+      const productsLine = item.products
+        ? `<div style="font-size:14px; color:#065f46; margin-top:4px;"><strong>Products:</strong> ${escapeHtml(item.products)}</div>`
+        : "";
+
       let bodyHtml = "";
       if (item.challenge || item.solution || item.outcome) {
         if (item.challenge) {
@@ -518,9 +569,13 @@
       sheet.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom: 2px solid #2563eb; padding-bottom: 14px; margin-bottom: 20px;">
           <div>
-            <span style="background:#dbeafe; color:#1e40af; padding:4px 10px; border-radius:4px; font-size:12px; font-weight:700;">${escapeHtml(item.region)}</span>
+            <div>
+              <span style="background:#dbeafe; color:#1e40af; padding:4px 10px; border-radius:4px; font-size:12px; font-weight:700;">${escapeHtml(item.region)}</span>
+              ${yearHtml}
+            </div>
             <h1 style="margin:12px 0 6px; font-size:26px; color:#0f172a;">${escapeHtml(item.name)}</h1>
             <div style="font-size:15px; color:#475569;"><strong>${escapeHtml(item.industry || "General")}</strong></div>
+            ${productsLine}
           </div>
           ${logoHtml}
         </div>
@@ -554,7 +609,9 @@
       document.getElementById("edit-id").value = "";
       document.getElementById("cust-name").value = "";
       document.getElementById("cust-region").value = "UAE";
+      document.getElementById("cust-year").value = "";
       document.getElementById("cust-industry").value = "";
+      document.getElementById("cust-products").value = "";
       clearLogo();
       document.getElementById("cust-challenge").value = "";
       document.getElementById("cust-solution").value = "";
@@ -571,7 +628,9 @@
       document.getElementById("edit-id").value = item.id;
       document.getElementById("cust-name").value = item.name || "";
       document.getElementById("cust-region").value = item.region || "UAE";
+      document.getElementById("cust-year").value = item.yearOfSale || "";
       document.getElementById("cust-industry").value = item.industry || "";
+      document.getElementById("cust-products").value = item.products || "";
       document.getElementById("cust-logo-file").value = "";
       document.getElementById("cust-logo").value = item.logoUrl || "";
       previewLogoUrl(item.logoUrl || "");
@@ -588,7 +647,9 @@
       const payload = {
         name: document.getElementById("cust-name").value.trim(),
         region: document.getElementById("cust-region").value,
+        yearOfSale: document.getElementById("cust-year").value.trim(),
         industry: document.getElementById("cust-industry").value.trim(),
+        products: document.getElementById("cust-products").value.trim(),
         logoUrl: document.getElementById("cust-logo").value.trim(),
         challenge: document.getElementById("cust-challenge").value.trim(),
         solution: document.getElementById("cust-solution").value.trim(),
