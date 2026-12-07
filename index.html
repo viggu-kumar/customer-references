@@ -9,18 +9,39 @@
     body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--primary); margin: 0; padding: 0; }
     .container { max-width: 1100px; margin: 0 auto; padding: 24px; }
     header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
-    button { background: var(--accent); color: #fff; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 500; }
+    button { background: var(--accent); color: #fff; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 500; font-size: 14px; }
     button.secondary { background: #64748b; }
+    button.outline { background: #fff; color: var(--primary); border: 1px solid var(--border); }
+    button.outline:hover { background: #f1f5f9; }
     button.danger { background: #dc2626; }
-    input, select, textarea { width: 100%; padding: 10px; margin: 6px 0 14px; border: 1px solid var(--border); border-radius: 6px; box-sizing: border-box; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    input, select, textarea { width: 100%; padding: 10px; margin: 6px 0 14px; border: 1px solid var(--border); border-radius: 6px; box-sizing: border-box; font-family: inherit; font-size: 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; flex-direction: column; justify-content: space-between; }
+    .toolbar { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    .toolbar input { flex: 2; min-width: 220px; margin: 0; }
+    .toolbar select { flex: 1; min-width: 180px; margin: 0; }
     .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
     .tab { background: #e2e8f0; color: var(--primary); }
     .tab.active { background: var(--accent); color: #fff; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
     .badge { display: inline-block; background: #dbeafe; color: #1e40af; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+    .card-actions { margin-top: 16px; padding-top: 12px; border-top: 1px solid #f1f5f9; display: flex; gap: 8px; flex-wrap: wrap; }
     .hidden { display: none !important; }
     #login-box { max-width: 400px; margin: 80px auto; }
+
+    /* PRINT / PDF EXPORT STYLES */
+    @media print {
+      body * { visibility: hidden; }
+      #print-sheet, #print-sheet * { visibility: visible; }
+      #print-sheet {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        padding: 32px;
+        box-sizing: border-box;
+        background: #fff;
+      }
+    }
   </style>
 </head>
 <body>
@@ -42,7 +63,7 @@
         <h1 style="margin:0;">Customer References</h1>
         <small id="user-role-label" style="color:#64748b;"></small>
       </div>
-      <div>
+      <div style="display:flex; gap:8px;">
         <button id="add-btn" class="hidden" onclick="openForm()">+ Add Reference</button>
         <button class="secondary" onclick="logout()">Sign Out</button>
       </div>
@@ -50,7 +71,7 @@
 
     <!-- ADMIN CREATE / EDIT FORM -->
     <div id="editor-card" class="card hidden">
-      <h3 id="form-title">Add Customer Reference</h3>
+      <h3 id="form-title" style="margin-top:0;">Add Customer Reference</h3>
       <input type="hidden" id="edit-id" />
       <label>Customer Name</label>
       <input type="text" id="cust-name" placeholder="e.g., Acme Corp" />
@@ -70,8 +91,18 @@
       <label>Case Study Details</label>
       <textarea id="cust-casestudy" rows="4" placeholder="Challenge, deployed solution, and key outcomes..."></textarea>
 
-      <button onclick="saveReference()">Save Reference</button>
-      <button class="secondary" onclick="closeForm()">Cancel</button>
+      <div style="display:flex; gap:8px;">
+        <button onclick="saveReference()">Save Reference</button>
+        <button class="secondary" onclick="closeForm()">Cancel</button>
+      </div>
+    </div>
+
+    <!-- SEARCH & INDUSTRY FILTER BAR -->
+    <div class="toolbar">
+      <input type="text" id="search-input" placeholder="Search customer name, solution, or keywords..." oninput="applyFilters()" />
+      <select id="industry-filter" onchange="applyFilters()">
+        <option value="All">All Industries / Solutions</option>
+      </select>
     </div>
 
     <!-- REGION FILTER TABS -->
@@ -88,6 +119,9 @@
     <div id="references-grid" class="grid"></div>
   </div>
 
+  <!-- HIDDEN PRINT TEMPLATE FOR PDF EXPORT -->
+  <div id="print-sheet" class="hidden"></div>
+
   <!-- FIREBASE SDK -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
@@ -103,7 +137,7 @@
       appId: "1:122044131672:web:3b8c625eab0de9cf749d2d"
     };
 
-    const ADMIN_UID = "N8i6SNAVTUMhSox6GTBvF1yPqcl2";
+    const ADMIN_UID = "N8i6SNAVTUMhSox6GTbVf1yPqcl2";
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
@@ -113,7 +147,6 @@
     let currentRegion = "All";
     let isAdmin = false;
 
-    // Auth State Listener
     onAuthStateChanged(auth, (user) => {
       if (user) {
         isAdmin = (user.uid === ADMIN_UID);
@@ -121,7 +154,7 @@
         document.getElementById("app-view").classList.remove("hidden");
         document.getElementById("user-role-label").textContent = isAdmin
           ? `Logged in as Admin (${user.email})`
-          : `Logged in as Read-Only Viewer (${user.email}) — Your UID: ${user.uid}`;
+          : `Logged in as Read-Only Viewer (${user.email})`;
         
         if (isAdmin) {
           document.getElementById("add-btn").classList.remove("hidden");
@@ -135,24 +168,49 @@
       }
     });
 
-    // Real-time Firestore Listener
     function subscribeToReferences() {
       const q = query(collection(db, "references"), orderBy("name"));
       onSnapshot(q, (snapshot) => {
         allReferences = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        populateIndustryDropdown();
         renderCards();
       });
     }
 
+    function populateIndustryDropdown() {
+      const select = document.getElementById("industry-filter");
+      const currentVal = select.value;
+      const industries = [...new Set(allReferences.map(r => r.industry).filter(Boolean))].sort();
+      select.innerHTML = `<option value="All">All Industries / Solutions</option>`;
+      industries.forEach(ind => {
+        const opt = document.createElement("option");
+        opt.value = ind;
+        opt.textContent = ind;
+        select.appendChild(opt);
+      });
+      if (industries.includes(currentVal)) select.value = currentVal;
+    }
+
+    window.applyFilters = () => renderCards();
+
     function renderCards() {
       const grid = document.getElementById("references-grid");
+      const searchTerm = document.getElementById("search-input").value.trim().toLowerCase();
+      const selectedIndustry = document.getElementById("industry-filter").value;
       grid.innerHTML = "";
-      const filtered = currentRegion === "All"
-        ? allReferences
-        : allReferences.filter(r => r.region === currentRegion);
+
+      const filtered = allReferences.filter(item => {
+        const matchesRegion = currentRegion === "All" || item.region === currentRegion;
+        const matchesIndustry = selectedIndustry === "All" || item.industry === selectedIndustry;
+        const matchesSearch = !searchTerm ||
+          (item.name && item.name.toLowerCase().includes(searchTerm)) ||
+          (item.industry && item.industry.toLowerCase().includes(searchTerm)) ||
+          (item.caseStudy && item.caseStudy.toLowerCase().includes(searchTerm));
+        return matchesRegion && matchesIndustry && matchesSearch;
+      });
 
       if (filtered.length === 0) {
-        grid.innerHTML = "<p>No customer references found for this region.</p>";
+        grid.innerHTML = "<p>No matching customer references found.</p>";
         return;
       }
 
@@ -160,22 +218,47 @@
         const card = document.createElement("div");
         card.className = "card";
         card.innerHTML = `
-          <span class="badge">${item.region}</span>
-          <h3 style="margin:10px 0 4px;">${item.name}</h3>
-          <div style="font-size:13px; color:#475569; margin-bottom:10px;"><strong>${item.industry}</strong></div>
-          <p style="font-size:14px; line-height:1.5; white-space:pre-line;">${item.caseStudy}</p>
-          ${isAdmin ? `
-            <div style="margin-top:14px; display:flex; gap:8px;">
+          <div>
+            <span class="badge">${escapeHtml(item.region)}</span>
+            <h3 style="margin:10px 0 4px;">${escapeHtml(item.name)}</h3>
+            <div style="font-size:13px; color:#475569; margin-bottom:10px;"><strong>${escapeHtml(item.industry)}</strong></div>
+            <p style="font-size:14px; line-height:1.5; white-space:pre-line;">${escapeHtml(item.caseStudy)}</p>
+          </div>
+          <div class="card-actions">
+            <button class="outline" onclick="exportPdf('${item.id}')">Export PDF</button>
+            ${isAdmin ? `
               <button onclick="editReference('${item.id}')">Edit</button>
               <button class="danger" onclick="deleteReference('${item.id}')">Delete</button>
-            </div>
-          ` : ""}
+            ` : ""}
+          </div>
         `;
         grid.appendChild(card);
       });
     }
 
-    // Expose functions to global window scope
+    function escapeHtml(str) {
+      if (!str) return "";
+      return str.replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    window.exportPdf = (id) => {
+      const item = allReferences.find(r => r.id === id);
+      if (!item) return;
+      const sheet = document.getElementById("print-sheet");
+      sheet.innerHTML = `
+        <div style="border-bottom: 2px solid #2563eb; padding-bottom: 12px; margin-bottom: 20px;">
+          <span style="background:#dbeafe; color:#1e40af; padding:4px 10px; border-radius:4px; font-size:12px; font-weight:700;">${escapeHtml(item.region)}</span>
+          <h1 style="margin:12px 0 6px; font-size:26px; color:#0f172a;">${escapeHtml(item.name)}</h1>
+          <div style="font-size:15px; color:#475569;"><strong>${escapeHtml(item.industry)}</strong></div>
+        </div>
+        <h3 style="font-size:16px; color:#0f172a; margin-bottom:8px;">Case Study Overview</h3>
+        <p style="font-size:14px; line-height:1.7; color:#1e293b; white-space:pre-line;">${escapeHtml(item.caseStudy)}</p>
+      `;
+      sheet.classList.remove("hidden");
+      window.print();
+      sheet.classList.add("hidden");
+    };
+
     window.login = async () => {
       const email = document.getElementById("email").value;
       const pass = document.getElementById("password").value;
@@ -217,6 +300,7 @@
       document.getElementById("cust-casestudy").value = item.caseStudy;
       document.getElementById("form-title").textContent = "Edit Customer Reference";
       document.getElementById("editor-card").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
     };
 
     window.saveReference = async () => {
