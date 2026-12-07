@@ -262,23 +262,29 @@
     }
 
     function populateDropdowns() {
+      // Filter records by active region first so dropdowns reflect that region
+      const regionRecords = currentRegion === "All"
+        ? allReferences
+        : allReferences.filter(r => r.region === currentRegion);
+
       // Industry Dropdown
       const indSelect = document.getElementById("industry-filter");
       const currentInd = indSelect.value;
-      const industries = [...new Set(allReferences.map(r => r.industry).filter(Boolean))].sort();
-      indSelect.innerHTML = `<option value="All">All Industries (${industries.length})</option>`;
+      const industries = [...new Set(regionRecords.map(r => String(r.industry || "").trim()).filter(Boolean))].sort();
+
+      indSelect.innerHTML = `<option value="All">ALL (${regionRecords.length})</option>`;
       industries.forEach(ind => {
         const opt = document.createElement("option");
         opt.value = ind;
         opt.textContent = ind;
         indSelect.appendChild(opt);
       });
-      if (industries.includes(currentInd)) indSelect.value = currentInd;
+      indSelect.value = industries.includes(currentInd) ? currentInd : "All";
 
       // Year Dropdown
       const yearSelect = document.getElementById("year-filter");
       const currentYear = yearSelect.value;
-      const years = [...new Set(allReferences.map(r => String(r.yearOfSale || "").trim()).filter(Boolean))].sort().reverse();
+      const years = [...new Set(regionRecords.map(r => String(r.yearOfSale || "").trim()).filter(Boolean))].sort().reverse();
       yearSelect.innerHTML = `<option value="All">All Years</option>`;
       years.forEach(yr => {
         const opt = document.createElement("option");
@@ -286,7 +292,7 @@
         opt.textContent = yr;
         yearSelect.appendChild(opt);
       });
-      if (years.includes(currentYear)) yearSelect.value = currentYear;
+      yearSelect.value = years.includes(currentYear) ? currentYear : "All";
     }
 
     window.applyFilters = () => renderCards();
