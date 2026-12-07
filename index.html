@@ -224,6 +224,9 @@
     </div>
 
     <!-- REFERENCES LIST -->
+
+<div id="results-summary" style="font-size:13.5px; font-weight:600; color:#475569; margin-bottom:14px;"></div>
+    
     <div id="references-grid" class="grid"></div>
   </div>
 
@@ -279,35 +282,45 @@
       });
     }
 
-    function populateDropdowns() {
-      // Filter records by active region first so dropdowns reflect that region
+function populateDropdowns() {
       const regionRecords = currentRegion === "All"
         ? allReferences
         : allReferences.filter(r => r.region === currentRegion);
 
-      // Industry Dropdown
+      // Industry Dropdown with counts
       const indSelect = document.getElementById("industry-filter");
       const currentInd = indSelect.value;
-      const industries = [...new Set(regionRecords.map(r => String(r.industry || "").trim()).filter(Boolean))].sort();
+      const indCounts = {};
+      regionRecords.forEach(r => {
+        const key = String(r.industry || "").trim();
+        if (key) indCounts[key] = (indCounts[key] || 0) + 1;
+      });
 
+      const industries = Object.keys(indCounts).sort();
       indSelect.innerHTML = `<option value="All">ALL (${regionRecords.length})</option>`;
       industries.forEach(ind => {
         const opt = document.createElement("option");
         opt.value = ind;
-        opt.textContent = ind;
+        opt.textContent = `${ind} (${indCounts[ind]})`;
         indSelect.appendChild(opt);
       });
       indSelect.value = industries.includes(currentInd) ? currentInd : "All";
 
-      // Year Dropdown
+      // Year Dropdown with counts
       const yearSelect = document.getElementById("year-filter");
       const currentYear = yearSelect.value;
-      const years = [...new Set(regionRecords.map(r => String(r.yearOfSale || "").trim()).filter(Boolean))].sort().reverse();
-      yearSelect.innerHTML = `<option value="All">All Years</option>`;
+      const yearCounts = {};
+      regionRecords.forEach(r => {
+        const yr = String(r.yearOfSale || "").trim();
+        if (yr) yearCounts[yr] = (yearCounts[yr] || 0) + 1;
+      });
+
+      const years = Object.keys(yearCounts).sort().reverse();
+      yearSelect.innerHTML = `<option value="All">All Years (${regionRecords.length})</option>`;
       years.forEach(yr => {
         const opt = document.createElement("option");
         opt.value = yr;
-        opt.textContent = yr;
+        opt.textContent = `${yr} (${yearCounts[yr]})`;
         yearSelect.appendChild(opt);
       });
       yearSelect.value = years.includes(currentYear) ? currentYear : "All";
@@ -340,6 +353,30 @@
         return matchesRegion && matchesIndustry && matchesYear && matchesSearch;
       });
 
+// Update live results summary bar
+      const summaryEl = document.getElementById("results-summary");
+      const activeParts = [currentRegion === "All" ? "All Regions" : currentRegion];
+      if (selectedIndustry !== "All") activeParts.push(selectedIndustry);
+      if (selectedYear !== "All") activeParts.push(`Year: ${selectedYear}`);
+      if (searchTerm) activeParts.push(`Search: "${searchTerm}"`);
+      summaryEl.textContent = `Showing ${filtered.length} customer reference${filtered.length === 1 ? "" : "s"} (${activeParts.join(" • ")})`;
+
+      // Dynamically update Region tab counts for the currently selected Industry/Year/Search
+      const regions = ["All", "UAE", "Oman", "Egypt", "South Africa", "Others"];
+      const tabButtons = document.querySelectorAll("#region-tabs .tab");
+      tabButtons.forEach((btn, idx) => {
+        const reg = regions[idx];
+        const count = allReferences.filter(item => {
+          const matchesReg = reg === "All" || item.region === reg;
+          const matchesInd = selectedIndustry === "All" || item.industry === selectedIndustry;
+          const matchesYr = selectedYear === "All" || String(item.yearOfSale || "").trim() === selectedYear;
+          const text = [item.name, item.industry, item.products, item.yearOfSale, item.challenge, item.solution, item.outcome, item.caseStudy]
+            .filter(Boolean).join(" ").toLowerCase();
+          return matchesReg && matchesInd && matchesYr && (!searchTerm || text.includes(searchTerm));
+        }).length;
+        btn.textContent = `${reg} (${count})`;
+      });
+      
       if (filtered.length === 0) {
         grid.innerHTML = "<p>No matching customer references found.</p>";
         return;
