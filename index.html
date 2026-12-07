@@ -121,7 +121,7 @@
         document.getElementById("app-view").classList.remove("hidden");
         document.getElementById("user-role-label").textContent = isAdmin
           ? `Logged in as Admin (${user.email})`
-          : `Logged in as Read-Only Viewer (${user.email})`;
+          : `Logged in as Read-Only Viewer (${user.email}) — Your UID: ${user.uid}`;
         
         if (isAdmin) {
           document.getElementById("add-btn").classList.remove("hidden");
