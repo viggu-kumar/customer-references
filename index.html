@@ -731,12 +731,16 @@ let authMode = "signin";
       const pendingBox = document.getElementById("pending-box");
 
       if (!user) {
+        stopInactivityTimer();
         loginBox.classList.remove("hidden");
         appView.classList.add("hidden");
         authFields.classList.remove("hidden");
         pendingBox.classList.add("hidden");
+        
         return;
       }
+
+      resetInactivityTimer();
 
       isAdmin = (user.uid === ADMIN_UID);
 
@@ -819,6 +823,34 @@ let authMode = "signin";
     };
 
     window.logout = () => signOut(auth);
+
+// --- AUTO LOGOUT AFTER 30 MINUTES OF INACTIVITY ---
+    const INACTIVITY_LIMIT_MS = 30 * 60 * 1000; // 30 minutes
+    let inactivityTimer = null;
+
+    function resetInactivityTimer() {
+      if (!auth.currentUser) return;
+      clearTimeout(inactivityTimer);
+      inactivityTimer = setTimeout(async () => {
+        if (auth.currentUser) {
+          await signOut(auth);
+          const errBox = document.getElementById("login-error");
+          if (errBox) {
+            errBox.textContent = "You were automatically signed out due to 30 minutes of inactivity.";
+          }
+        }
+      }, INACTIVITY_LIMIT_MS);
+    }
+
+    function stopInactivityTimer() {
+      clearTimeout(inactivityTimer);
+      inactivityTimer = null;
+    }
+
+    // Reset timer whenever the user interacts with the page
+    ["mousemove", "mousedown", "keydown", "scroll", "touchstart", "click"].forEach(evt => {
+      window.addEventListener(evt, resetInactivityTimer, { passive: true });
+    });
     
    window.filterRegion = (region, btn) => {
       currentRegion = region;
