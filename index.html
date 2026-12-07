@@ -748,10 +748,11 @@ let authMode = "signin";
 
     window.logout = () => signOut(auth);
     
-    window.filterRegion = (region, btn) => {
+   window.filterRegion = (region, btn) => {
       currentRegion = region;
       document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
       btn.classList.add("active");
+      populateDropdowns();
       renderCards();
     };
 
