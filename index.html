@@ -36,7 +36,12 @@
     .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
     .tab { background: #e2e8f0; color: var(--primary); }
     .tab.active { background: var(--accent); color: #fff; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 18px;
+      width: 100%;
+    }
     .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
     .badge-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
     .cust-logo { max-height: 42px; max-width: 120px; object-fit: contain; border-radius: 4px; background: #fff; padding: 2px; border: 1px solid #f1f5f9; }
