@@ -94,29 +94,16 @@
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
     import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-    // 1. REPLACE WITH YOUR FIREBASE CONFIG
-   <script type="module">
-  // Import the functions you need from the SDKs you need
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-  // TODO: Add SDKs for Firebase products that you want to use
-  // https://firebase.google.com/docs/web/setup#available-libraries
+    const firebaseConfig = {
+      apiKey: "AIzaSyAEV4Sq4DKh3VHKjeM-sDsWwTkaHL6nxSk",
+      authDomain: "case-references.firebaseapp.com",
+      projectId: "case-references",
+      storageBucket: "case-references.firebasestorage.app",
+      messagingSenderId: "122044131672",
+      appId: "1:122044131672:web:3b8c625eab0de9cf749d2d"
+    };
 
-  // Your web app's Firebase configuration
-  const firebaseConfig = {
-    apiKey: "AIzaSyAEV4Sq4DKh3VHKjeM-sDsWwTkaHL6nxSk",
-    authDomain: "case-references.firebaseapp.com",
-    projectId: "case-references",
-    storageBucket: "case-references.firebasestorage.app",
-    messagingSenderId: "122044131672",
-    appId: "1:122044131672:web:3b8c625eab0de9cf749d2d"
-  };
-
-  // Initialize Firebase
-  const app = initializeApp(firebaseConfig);
-</script>
-
-    // 2. REPLACE WITH YOUR ADMIN USER UID
-    const ADMIN_UID = "N8i6SNAVTUMhSox6GTBvF1yPqcl2";
+    const ADMIN_UID = "N8i6SNAVTUMhSox6GTbVf1yPqcl2";
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
