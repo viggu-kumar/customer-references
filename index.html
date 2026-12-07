@@ -4,18 +4,23 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Customer References & Case Studies</title>
+  <!-- SheetJS for reading & generating Excel (.xlsx / .xls / .csv) files -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <style>
     :root { --primary: #0f172a; --accent: #2563eb; --bg: #f8fafc; --card: #ffffff; --border: #e2e8f0; }
     body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--primary); margin: 0; padding: 0; }
     .container { max-width: 1140px; margin: 0 auto; padding: 24px; }
-    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
-    button { background: var(--accent); color: #fff; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 500; font-size: 14px; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    button { background: var(--accent); color: #fff; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 500; font-size: 13.5px; }
+    button:hover { opacity: 0.92; }
     button.secondary { background: #64748b; }
     button.outline { background: #fff; color: var(--primary); border: 1px solid var(--border); }
     button.outline:hover { background: #f1f5f9; }
     button.danger { background: #dc2626; }
     input, select, textarea { width: 100%; padding: 10px; margin: 6px 0 14px; border: 1px solid var(--border); border-radius: 6px; box-sizing: border-box; font-family: inherit; font-size: 14px; }
-    label { font-size: 13px; font-weight: 600; color: #334155; }
+    input[type="file"] { padding: 7px; background: #f8fafc; }
+    label { font-size: 13px; font-weight: 600; color: #334155; display: block; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; flex-direction: column; justify-content: space-between; }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
     .toolbar { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
@@ -26,11 +31,13 @@
     .tab.active { background: var(--accent); color: #fff; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
     .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
-    .cust-logo { max-height: 40px; max-width: 110px; object-fit: contain; border-radius: 4px; background: #fff; padding: 2px; border: 1px solid #f1f5f9; }
+    .cust-logo { max-height: 42px; max-width: 120px; object-fit: contain; border-radius: 4px; background: #fff; padding: 2px; border: 1px solid #f1f5f9; }
     .badge { display: inline-block; background: #dbeafe; color: #1e40af; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
     .cs-section { margin-top: 10px; font-size: 13.5px; line-height: 1.5; color: #1e293b; }
     .cs-label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #2563eb; margin-bottom: 2px; }
     .card-actions { margin-top: 16px; padding-top: 12px; border-top: 1px solid #f1f5f9; display: flex; gap: 8px; flex-wrap: wrap; }
+    .status-banner { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; padding: 12px 16px; border-radius: 6px; margin-bottom: 16px; font-size: 14px; }
+    .logo-preview-box { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
     .hidden { display: none !important; }
     #login-box { max-width: 400px; margin: 80px auto; }
 
@@ -69,11 +76,17 @@
         <h1 style="margin:0;">Customer References</h1>
         <small id="user-role-label" style="color:#64748b;"></small>
       </div>
-      <div style="display:flex; gap:8px;">
+      <div class="header-actions">
+        <button id="sample-btn" class="outline hidden" onclick="downloadSampleExcel()">Download Sample Excel</button>
+        <button id="import-btn" class="outline hidden" onclick="triggerExcelUpload()">Import Excel</button>
+        <input type="file" id="excel-file-input" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelUpload(event)" />
         <button id="add-btn" class="hidden" onclick="openForm()">+ Add Reference</button>
         <button class="secondary" onclick="logout()">Sign Out</button>
       </div>
     </header>
+
+    <!-- IMPORT STATUS BANNER -->
+    <div id="import-status" class="status-banner hidden"></div>
 
     <!-- ADMIN CREATE / EDIT FORM -->
     <div id="editor-card" class="card hidden">
@@ -86,7 +99,7 @@
           <input type="text" id="cust-name" placeholder="e.g., Acme Corp" />
         </div>
         <div>
-          <label>Region</label>
+          <label>Team / Region</label>
           <select id="cust-region">
             <option value="UAE">UAE</option>
             <option value="Oman">Oman</option>
@@ -100,12 +113,18 @@
       <div class="form-grid">
         <div>
           <label>Industry / Solution Summary</label>
-          <input type="text" id="cust-industry" placeholder="e.g., Banking - HCI Migration" />
+          <input type="text" id="cust-industry" placeholder="e.g., Government - HCI Migration" />
         </div>
         <div>
-          <label>Customer Logo URL (Optional)</label>
-          <input type="url" id="cust-logo" placeholder="https://example.com/logo.png" />
+          <label>Upload Customer Logo (PNG/JPG/SVG) or Paste URL</label>
+          <input type="file" id="cust-logo-file" accept="image/*" onchange="handleLogoFile(event)" />
+          <input type="url" id="cust-logo" placeholder="Or paste logo image URL (https://...)" oninput="previewLogoUrl(this.value)" />
         </div>
+      </div>
+
+      <div id="logo-preview-container" class="logo-preview-box hidden">
+        <img id="logo-preview-img" src="" alt="Logo preview" class="cust-logo" />
+        <button type="button" class="outline" onclick="clearLogo()">Remove Logo</button>
       </div>
 
       <label>Challenge</label>
@@ -127,7 +146,7 @@
     <div class="toolbar">
       <input type="text" id="search-input" placeholder="Search customer, challenge, solution, or outcome..." oninput="applyFilters()" />
       <select id="industry-filter" onchange="applyFilters()">
-        <option value="All">All Industries / Solutions</option>
+        <option value="All">All Industries</option>
       </select>
     </div>
 
@@ -152,7 +171,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-    import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyAEV4Sq4DKh3VHKjeM-sDsWwTkaHL6nxSk",
@@ -181,12 +200,11 @@
         document.getElementById("user-role-label").textContent = isAdmin
           ? `Logged in as Admin (${user.email})`
           : `Logged in as Read-Only Viewer (${user.email})`;
-        
-        if (isAdmin) {
-          document.getElementById("add-btn").classList.remove("hidden");
-        } else {
-          document.getElementById("add-btn").classList.add("hidden");
-        }
+
+        const adminBtns = ["add-btn", "import-btn", "sample-btn"];
+        adminBtns.forEach(id => {
+          document.getElementById(id).classList.toggle("hidden", !isAdmin);
+        });
         subscribeToReferences();
       } else {
         document.getElementById("login-box").classList.remove("hidden");
@@ -199,7 +217,20 @@
       onSnapshot(q, (snapshot) => {
         allReferences = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
         populateIndustryDropdown();
+        updateTabCounts();
         renderCards();
+      });
+    }
+
+    function updateTabCounts() {
+      const regions = ["All", "UAE", "Oman", "Egypt", "South Africa", "Others"];
+      const buttons = document.querySelectorAll("#region-tabs .tab");
+      buttons.forEach((btn, idx) => {
+        const reg = regions[idx];
+        const count = reg === "All"
+          ? allReferences.length
+          : allReferences.filter(r => r.region === reg).length;
+        btn.textContent = `${reg} (${count})`;
       });
     }
 
@@ -207,7 +238,7 @@
       const select = document.getElementById("industry-filter");
       const currentVal = select.value;
       const industries = [...new Set(allReferences.map(r => r.industry).filter(Boolean))].sort();
-      select.innerHTML = `<option value="All">All Industries / Solutions</option>`;
+      select.innerHTML = `<option value="All">All Industries (${industries.length})</option>`;
       industries.forEach(ind => {
         const opt = document.createElement("option");
         opt.value = ind;
@@ -266,6 +297,8 @@
           }
         } else if (item.caseStudy) {
           detailsHtml = `<p style="font-size:14px; line-height:1.5; white-space:pre-line;">${escapeHtml(item.caseStudy)}</p>`;
+        } else {
+          detailsHtml = `<p style="font-size:13px; color:#94a3b8; font-style:italic; margin-top:8px;">No detailed case study added yet.</p>`;
         }
 
         card.innerHTML = `
@@ -275,13 +308,13 @@
               ${logoHtml}
             </div>
             <h3 style="margin:6px 0 4px;">${escapeHtml(item.name)}</h3>
-            <div style="font-size:13px; color:#475569; margin-bottom:10px;"><strong>${escapeHtml(item.industry)}</strong></div>
+            <div style="font-size:13px; color:#475569; margin-bottom:10px;"><strong>${escapeHtml(item.industry || "General")}</strong></div>
             ${detailsHtml}
           </div>
           <div class="card-actions">
             <button class="outline" onclick="exportPdf('${item.id}')">Export PDF</button>
             ${isAdmin ? `
-              <button onclick="editReference('${item.id}')">Edit</button>
+              <button onclick="editReference('${item.id}')">Edit / Add Details</button>
               <button class="danger" onclick="deleteReference('${item.id}')">Delete</button>
             ` : ""}
           </div>
@@ -295,6 +328,167 @@
       return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
     }
 
+    // --- EXCEL SAMPLE GENERATOR ---
+    window.downloadSampleExcel = () => {
+      const sampleRows = [
+        { "Customer Name": "Ministry of Finance", "Team": "UAE", "Industry": "Government" },
+        { "Customer Name": "Oman Broadband", "Team": "Oman", "Industry": "Telecom" },
+        { "Customer Name": "Cairo National Bank", "Team": "Egypt", "Industry": "Banking & Finance" },
+        { "Customer Name": "Johannesburg Metro", "Team": "South Africa", "Industry": "Public Sector" },
+        { "Customer Name": "Gulf Logistics Group", "Team": "Others", "Industry": "Supply Chain" }
+      ];
+      const worksheet = XLSX.utils.json_to_sheet(sampleRows);
+      worksheet["!cols"] = [{ wch: 28 }, { wch: 16 }, { wch: 24 }];
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Customers");
+      XLSX.writeFile(workbook, "Customer_References_Template.xlsx");
+    };
+
+    // --- EXCEL BULK IMPORT WITH DEDUPLICATION ---
+    window.triggerExcelUpload = () => {
+      const input = document.getElementById("excel-file-input");
+      input.value = "";
+      input.click();
+    };
+
+    function normalizeRegion(rawTeam) {
+      const val = String(rawTeam || "").trim().toLowerCase();
+      if (val === "uae" || val.includes("emirates") || val === "dubai" || val === "abu dhabi") return "UAE";
+      if (val === "oman" || val === "muscat") return "Oman";
+      if (val === "egypt" || val === "cairo") return "Egypt";
+      if (val === "south africa" || val === "sa" || val === "rsa") return "South Africa";
+      return "Others";
+    }
+
+    window.handleExcelUpload = async (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const statusBox = document.getElementById("import-status");
+      statusBox.textContent = "Reading Excel file and checking for duplicates...";
+      statusBox.classList.remove("hidden");
+
+      try {
+        const buffer = await file.arrayBuffer();
+        const workbook = XLSX.read(buffer, { type: "array" });
+        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+        // Read as array of arrays so Column 1, 2, 3 position works regardless of exact header spelling
+        const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: "" });
+
+        if (rows.length === 0) {
+          statusBox.textContent = "The uploaded Excel sheet is empty.";
+          return;
+        }
+
+        // Detect and skip header row if Column 1 looks like a title
+        const firstCell = String(rows[0][0] || "").trim().toLowerCase();
+        const startIdx = (firstCell === "customer" || firstCell === "customer name" || firstCell === "name" || firstCell === "account") ? 1 : 0;
+
+        // Track existing customer names (normalized lowercase) to prevent duplicates
+        const seenNames = new Set(allReferences.map(r => String(r.name || "").trim().toLowerCase()));
+        const toInsert = [];
+        let duplicateCount = 0;
+        let emptyCount = 0;
+
+        for (let i = startIdx; i < rows.length; i++) {
+          const rawName = String(rows[i][0] || "").trim();
+          const rawTeam = String(rows[i][1] || "").trim();
+          const rawIndustry = String(rows[i][2] || "").trim();
+
+          if (!rawName) {
+            emptyCount++;
+            continue;
+          }
+
+          const normalizedKey = rawName.toLowerCase();
+          if (seenNames.has(normalizedKey)) {
+            duplicateCount++;
+            continue;
+          }
+
+          seenNames.add(normalizedKey);
+          toInsert.push({
+            name: rawName,
+            region: normalizeRegion(rawTeam),
+            industry: rawIndustry || "General",
+            logoUrl: "",
+            challenge: "",
+            solution: "",
+            outcome: ""
+          });
+        }
+
+        if (toInsert.length === 0) {
+          statusBox.textContent = `No new customers added. Skipped ${duplicateCount} duplicate(s).`;
+          return;
+        }
+
+        // Write in Firestore batches of 450 documents
+        const chunkSize = 450;
+        for (let i = 0; i < toInsert.length; i += chunkSize) {
+          const batch = writeBatch(db);
+          const chunk = toInsert.slice(i, i + chunkSize);
+          chunk.forEach(record => {
+            const docRef = doc(collection(db, "references"));
+            batch.set(docRef, record);
+          });
+          await batch.commit();
+        }
+
+        statusBox.textContent = `Import complete: Added ${toInsert.length} unique customer(s), automatically removed ${duplicateCount} duplicate(s).`;
+      } catch (err) {
+        console.error(err);
+        statusBox.textContent = `Import error: ${err.message}`;
+      }
+    };
+
+    // --- LOGO FILE COMPRESSION & PREVIEW ---
+    window.handleLogoFile = (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const maxDim = 240;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+          }
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          const compressedDataUrl = canvas.toDataURL("image/png", 0.85);
+          document.getElementById("cust-logo").value = compressedDataUrl;
+          previewLogoUrl(compressedDataUrl);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.previewLogoUrl = (url) => {
+      const container = document.getElementById("logo-preview-container");
+      const img = document.getElementById("logo-preview-img");
+      if (url && url.trim()) {
+        img.src = url.trim();
+        container.classList.remove("hidden");
+      } else {
+        container.classList.add("hidden");
+      }
+    };
+
+    window.clearLogo = () => {
+      document.getElementById("cust-logo").value = "";
+      document.getElementById("cust-logo-file").value = "";
+      document.getElementById("logo-preview-container").classList.add("hidden");
+    };
+
+    // --- PDF EXPORT ---
     window.exportPdf = (id) => {
       const item = allReferences.find(r => r.id === id);
       if (!item) return;
@@ -315,8 +509,10 @@
         if (item.outcome) {
           bodyHtml += `<h3 style="font-size:14px; text-transform:uppercase; color:#2563eb; margin:20px 0 6px;">Outcome</h3><p style="font-size:14px; line-height:1.7; color:#1e293b; white-space:pre-line; margin-top:0;">${escapeHtml(item.outcome)}</p>`;
         }
-      } else {
+      } else if (item.caseStudy) {
         bodyHtml = `<h3 style="font-size:16px; color:#0f172a; margin-bottom:8px;">Case Study Overview</h3><p style="font-size:14px; line-height:1.7; color:#1e293b; white-space:pre-line;">${escapeHtml(item.caseStudy)}</p>`;
+      } else {
+        bodyHtml = `<p style="font-size:14px; color:#64748b;">Customer reference summary.</p>`;
       }
 
       sheet.innerHTML = `
@@ -324,7 +520,7 @@
           <div>
             <span style="background:#dbeafe; color:#1e40af; padding:4px 10px; border-radius:4px; font-size:12px; font-weight:700;">${escapeHtml(item.region)}</span>
             <h1 style="margin:12px 0 6px; font-size:26px; color:#0f172a;">${escapeHtml(item.name)}</h1>
-            <div style="font-size:15px; color:#475569;"><strong>${escapeHtml(item.industry)}</strong></div>
+            <div style="font-size:15px; color:#475569;"><strong>${escapeHtml(item.industry || "General")}</strong></div>
           </div>
           ${logoHtml}
         </div>
@@ -359,7 +555,7 @@
       document.getElementById("cust-name").value = "";
       document.getElementById("cust-region").value = "UAE";
       document.getElementById("cust-industry").value = "";
-      document.getElementById("cust-logo").value = "";
+      clearLogo();
       document.getElementById("cust-challenge").value = "";
       document.getElementById("cust-solution").value = "";
       document.getElementById("cust-outcome").value = "";
@@ -376,11 +572,13 @@
       document.getElementById("cust-name").value = item.name || "";
       document.getElementById("cust-region").value = item.region || "UAE";
       document.getElementById("cust-industry").value = item.industry || "";
+      document.getElementById("cust-logo-file").value = "";
       document.getElementById("cust-logo").value = item.logoUrl || "";
+      previewLogoUrl(item.logoUrl || "");
       document.getElementById("cust-challenge").value = item.challenge || item.caseStudy || "";
       document.getElementById("cust-solution").value = item.solution || "";
       document.getElementById("cust-outcome").value = item.outcome || "";
-      document.getElementById("form-title").textContent = "Edit Customer Reference";
+      document.getElementById("form-title").textContent = `Edit Customer: ${item.name}`;
       document.getElementById("editor-card").classList.remove("hidden");
       window.scrollTo({ top: 0, behavior: "smooth" });
     };
