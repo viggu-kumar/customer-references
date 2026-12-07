@@ -63,13 +63,32 @@
 <body>
 
   <!-- LOGIN VIEW -->
+<!-- LOGIN & ACCESS REQUEST VIEW -->
   <div id="login-box" class="card">
-    <h2>Partner & Sales Reference Portal</h2>
-    <p>Sign in to view regional customer references.</p>
-    <input type="email" id="email" placeholder="Email address" />
-    <input type="password" id="password" placeholder="Password" />
-    <button onclick="login()" style="width:100%">Sign In</button>
-    <p id="login-error" style="color:#dc2626; font-size:14px;"></p>
+    <div style="display:flex; gap:8px; margin-bottom:16px;">
+      <button type="button" id="tab-signin" class="tab active" style="flex:1;" onclick="switchAuthMode('signin')">Sign In</button>
+      <button type="button" id="tab-request" class="tab" style="flex:1;" onclick="switchAuthMode('request')">Request Access</button>
+    </div>
+
+    <div id="auth-form-fields">
+      <h2 id="auth-heading" style="margin-top:0;">Partner & Sales Reference Portal</h2>
+      <p id="auth-subtext" style="color:#64748b; font-size:14px;">Sign in to view regional customer references.</p>
+      <input type="text" id="req-name" class="hidden" placeholder="Full Name (e.g., John Doe)" />
+      <input type="text" id="req-dept" class="hidden" placeholder="Team / Partner Company (e.g., UAE Sales)" />
+      <input type="email" id="email" placeholder="Work Email address" />
+      <input type="password" id="password" placeholder="Password (min 6 characters)" />
+      <button id="auth-submit-btn" onclick="submitAuth()" style="width:100%">Sign In</button>
+      <p id="login-error" style="color:#dc2626; font-size:14px; margin-bottom:0;"></p>
+    </div>
+
+    <!-- PENDING APPROVAL SCREEN -->
+    <div id="pending-box" class="hidden" style="text-align:center; padding:12px 0;">
+      <h3 style="margin-top:0; color:#d97706;">Access Pending Admin Approval</h3>
+      <p id="pending-msg" style="font-size:14px; color:#475569; line-height:1.5;">
+        Your access request has been submitted. Once the administrator approves your account, refresh this page to view the portal.
+      </p>
+      <button class="secondary" onclick="logout()" style="width:100%;">Sign Out</button>
+    </div>
   </div>
 
   <!-- MAIN PORTAL VIEW -->
@@ -83,6 +102,7 @@
         <button id="sample-btn" class="outline hidden" onclick="downloadSampleExcel()">Download Sample Excel</button>
         <button id="import-btn" class="outline hidden" onclick="triggerExcelUpload()">Import Excel</button>
         <input type="file" id="excel-file-input" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelUpload(event)" />
+        <button id="users-btn" class="outline hidden" onclick="toggleUsersPanel()">Access Requests (<span id="pending-count">0</span>)</button>
         <button id="add-btn" class="hidden" onclick="openForm()">+ Add Reference</button>
         <button class="secondary" onclick="logout()">Sign Out</button>
       </div>
@@ -90,7 +110,15 @@
 
     <!-- IMPORT STATUS BANNER -->
     <div id="import-status" class="status-banner hidden"></div>
-
+<!-- ADMIN USER APPROVAL PANEL -->
+    <div id="admin-users-card" class="card hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="margin:0;">User Access Requests & Permissions</h3>
+        <button class="secondary" onclick="toggleUsersPanel()">Close</button>
+      </div>
+      <div id="users-list">Loading requests...</div>
+    </div>
+    
     <!-- ADMIN CREATE / EDIT FORM -->
     <div id="editor-card" class="card hidden">
       <h3 id="form-title" style="margin-top:0;">Add Customer Reference</h3>
@@ -187,8 +215,8 @@
   <!-- FIREBASE SDK -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-    import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, getDoc, setDoc, onSnapshot, query, orderBy, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyAEV4Sq4DKh3VHKjeM-sDsWwTkaHL6nxSk",
@@ -209,25 +237,7 @@
     let currentRegion = "All";
     let isAdmin = false;
 
-    onAuthStateChanged(auth, (user) => {
-      if (user) {
-        isAdmin = (user.uid === ADMIN_UID);
-        document.getElementById("login-box").classList.add("hidden");
-        document.getElementById("app-view").classList.remove("hidden");
-        document.getElementById("user-role-label").textContent = isAdmin
-          ? `Logged in as Admin (${user.email})`
-          : `Logged in as Read-Only Viewer (${user.email})`;
-
-        const adminBtns = ["add-btn", "import-btn", "sample-btn"];
-        adminBtns.forEach(id => {
-          document.getElementById(id).classList.toggle("hidden", !isAdmin);
-        });
-        subscribeToReferences();
-      } else {
-        document.getElementById("login-box").classList.remove("hidden");
-        document.getElementById("app-view").classList.add("hidden");
-      }
-    });
+   
 
     function subscribeToReferences() {
       const q = query(collection(db, "references"), orderBy("name"));
@@ -358,13 +368,13 @@
             ${productsHtml}
             ${detailsHtml}
           </div>
-          <div class="card-actions">
-            <button class="outline" onclick="exportPdf('${item.id}')">Export PDF</button>
-            ${isAdmin ? `
+          ${isAdmin ? `
+            <div class="card-actions">
+              <button class="outline" onclick="exportPdf('${item.id}')">Export PDF</button>
               <button onclick="editReference('${item.id}')">Edit / Add Details</button>
               <button class="danger" onclick="deleteReference('${item.id}')">Delete</button>
-            ` : ""}
-          </div>
+            </div>
+          ` : ""}
         `;
         grid.appendChild(card);
       });
@@ -586,18 +596,152 @@
       sheet.classList.add("hidden");
     };
 
-    window.login = async () => {
-      const email = document.getElementById("email").value;
+let authMode = "signin";
+
+    window.switchAuthMode = (mode) => {
+      authMode = mode;
+      document.getElementById("login-error").textContent = "";
+      document.getElementById("tab-signin").classList.toggle("active", mode === "signin");
+      document.getElementById("tab-request").classList.toggle("active", mode === "request");
+      document.getElementById("req-name").classList.toggle("hidden", mode === "signin");
+      document.getElementById("req-dept").classList.toggle("hidden", mode === "signin");
+      document.getElementById("auth-heading").textContent = mode === "signin"
+        ? "Partner & Sales Reference Portal"
+        : "Request Portal Access";
+      document.getElementById("auth-subtext").textContent = mode === "signin"
+        ? "Sign in to view regional customer references."
+        : "Create an account to request read-only access from the Admin.";
+      document.getElementById("auth-submit-btn").textContent = mode === "signin"
+        ? "Sign In"
+        : "Submit Access Request";
+    };
+
+    window.submitAuth = async () => {
+      const email = document.getElementById("email").value.trim();
       const pass = document.getElementById("password").value;
+      const errBox = document.getElementById("login-error");
+      errBox.textContent = "";
+
       try {
-        await signInWithEmailAndPassword(auth, email, pass);
+        if (authMode === "signin") {
+          await signInWithEmailAndPassword(auth, email, pass);
+        } else {
+          const fullName = document.getElementById("req-name").value.trim();
+          const dept = document.getElementById("req-dept").value.trim();
+          if (!fullName) {
+            errBox.textContent = "Please enter your Full Name.";
+            return;
+          }
+          const cred = await createUserWithEmailAndPassword(auth, email, pass);
+          await setDoc(doc(db, "userRequests", cred.user.uid), {
+            email: email,
+            name: fullName,
+            department: dept || "Not specified",
+            status: "pending",
+            requestedAt: new Date().toISOString()
+          });
+        }
       } catch (err) {
-        document.getElementById("login-error").textContent = err.message;
+        errBox.textContent = err.message;
       }
     };
 
-    window.logout = () => signOut(auth);
+    onAuthStateChanged(auth, async (user) => {
+      const loginBox = document.getElementById("login-box");
+      const appView = document.getElementById("app-view");
+      const authFields = document.getElementById("auth-form-fields");
+      const pendingBox = document.getElementById("pending-box");
 
+      if (!user) {
+        loginBox.classList.remove("hidden");
+        appView.classList.add("hidden");
+        authFields.classList.remove("hidden");
+        pendingBox.classList.add("hidden");
+        return;
+      }
+
+      isAdmin = (user.uid === ADMIN_UID);
+
+      if (isAdmin) {
+        loginBox.classList.add("hidden");
+        appView.classList.remove("hidden");
+        document.getElementById("user-role-label").textContent = `Logged in as Admin (${user.email})`;
+        ["add-btn", "import-btn", "sample-btn", "users-btn"].forEach(id => {
+          document.getElementById(id).classList.remove("hidden");
+        });
+        subscribeToReferences();
+        subscribeToUserRequests();
+      } else {
+        // Check if non-admin user is approved
+        const reqSnap = await getDoc(doc(db, "userRequests", user.uid));
+        const status = reqSnap.exists() ? reqSnap.data().status : "pending";
+
+        if (status === "approved") {
+          loginBox.classList.add("hidden");
+          appView.classList.remove("hidden");
+          document.getElementById("user-role-label").textContent = `Logged in as Read-Only Viewer (${user.email})`;
+          ["add-btn", "import-btn", "sample-btn", "users-btn"].forEach(id => {
+            document.getElementById(id).classList.add("hidden");
+          });
+          subscribeToReferences();
+        } else {
+          // Show pending/rejected message and keep app hidden
+          loginBox.classList.remove("hidden");
+          appView.classList.add("hidden");
+          authFields.classList.add("hidden");
+          pendingBox.classList.remove("hidden");
+          document.getElementById("pending-msg").textContent = status === "rejected"
+            ? `Access for ${user.email} has been revoked or declined by the administrator.`
+            : `Access request for ${user.email} is pending Admin approval. Please check back once approved.`;
+        }
+      }
+    });
+
+    function subscribeToUserRequests() {
+      onSnapshot(collection(db, "userRequests"), (snapshot) => {
+        const requests = snapshot.docs.map(d => ({ uid: d.id, ...d.data() }));
+        const pendingCount = requests.filter(r => r.status === "pending").length;
+        document.getElementById("pending-count").textContent = pendingCount;
+
+        const listEl = document.getElementById("users-list");
+        if (requests.length === 0) {
+          listEl.innerHTML = "<p style='color:#64748b; font-size:14px;'>No user access requests yet.</p>";
+          return;
+        }
+
+        // Sort pending requests to the top
+        requests.sort((a, b) => (a.status === "pending" ? -1 : 1));
+
+        listEl.innerHTML = requests.map(u => `
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:10px 0; border-bottom:1px solid #f1f5f9;">
+            <div>
+              <strong>${escapeHtml(u.name || "User")}</strong> (${escapeHtml(u.email)})
+              <div style="font-size:12.5px; color:#64748b;">
+                Team: ${escapeHtml(u.department || "-")} • Status:
+                <strong style="color:${u.status === 'approved' ? '#059669' : u.status === 'rejected' ? '#dc2626' : '#d97706'};">
+                  ${u.status.toUpperCase()}
+                </strong>
+              </div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              ${u.status !== "approved" ? `<button onclick="setUserStatus('${u.uid}', 'approved')">Approve (Read-Only)</button>` : ""}
+              ${u.status !== "rejected" ? `<button class="danger" onclick="setUserStatus('${u.uid}', 'rejected')">Revoke / Decline</button>` : ""}
+            </div>
+          </div>
+        `).join("");
+      });
+    }
+
+    window.toggleUsersPanel = () => {
+      document.getElementById("admin-users-card").classList.toggle("hidden");
+    };
+
+    window.setUserStatus = async (uid, newStatus) => {
+      await updateDoc(doc(db, "userRequests", uid), { status: newStatus });
+    };
+
+    window.logout = () => signOut(auth);
+    
     window.filterRegion = (region, btn) => {
       currentRegion = region;
       document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
