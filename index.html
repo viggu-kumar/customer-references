@@ -415,7 +415,7 @@ function renderKeyDashboard() {
       const searchTerm = document.getElementById("search-input").value.trim().toLowerCase();
       const selectedIndustry = document.getElementById("industry-filter").value;
       const selectedYear = document.getElementById("year-filter").value;
-      ${item.isKeyCustomer ? `<span style="background:#fef3c7; color:#b45309; border:1px solid #fcd34d; padding:2px 8px; border-radius:999px; font-size:11.5px; font-weight:700;">⭐ Key Customer</span>` : ""}
+     
       grid.innerHTML = "";
 
       const filtered = allReferences.filter(item => {
@@ -504,6 +504,7 @@ function renderKeyDashboard() {
               <div class="badge-group">
                 <span class="badge">${escapeHtml(item.region)}</span>
                 ${yearBadgeHtml}
+                ${item.isKeyCustomer ? `<span style="background:#fef3c7; color:#b45309; border:1px solid #fcd34d; padding:2px 8px; border-radius:999px; font-size:11.5px; font-weight:700;">⭐ Key Customer</span>` : ""}
               </div>
               ${logoHtml}
             </div>
