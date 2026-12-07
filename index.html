@@ -7,7 +7,7 @@
   <style>
     :root { --primary: #0f172a; --accent: #2563eb; --bg: #f8fafc; --card: #ffffff; --border: #e2e8f0; }
     body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--primary); margin: 0; padding: 0; }
-    .container { max-width: 1100px; margin: 0 auto; padding: 24px; }
+    .container { max-width: 1140px; margin: 0 auto; padding: 24px; }
     header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
     button { background: var(--accent); color: #fff; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 500; font-size: 14px; }
     button.secondary { background: #64748b; }
@@ -15,15 +15,21 @@
     button.outline:hover { background: #f1f5f9; }
     button.danger { background: #dc2626; }
     input, select, textarea { width: 100%; padding: 10px; margin: 6px 0 14px; border: 1px solid var(--border); border-radius: 6px; box-sizing: border-box; font-family: inherit; font-size: 14px; }
+    label { font-size: 13px; font-weight: 600; color: #334155; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; flex-direction: column; justify-content: space-between; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
     .toolbar { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
     .toolbar input { flex: 2; min-width: 220px; margin: 0; }
     .toolbar select { flex: 1; min-width: 180px; margin: 0; }
     .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
     .tab { background: #e2e8f0; color: var(--primary); }
     .tab.active { background: var(--accent); color: #fff; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+    .cust-logo { max-height: 40px; max-width: 110px; object-fit: contain; border-radius: 4px; background: #fff; padding: 2px; border: 1px solid #f1f5f9; }
     .badge { display: inline-block; background: #dbeafe; color: #1e40af; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+    .cs-section { margin-top: 10px; font-size: 13.5px; line-height: 1.5; color: #1e293b; }
+    .cs-label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #2563eb; margin-bottom: 2px; }
     .card-actions { margin-top: 16px; padding-top: 12px; border-top: 1px solid #f1f5f9; display: flex; gap: 8px; flex-wrap: wrap; }
     .hidden { display: none !important; }
     #login-box { max-width: 400px; margin: 80px auto; }
@@ -73,23 +79,43 @@
     <div id="editor-card" class="card hidden">
       <h3 id="form-title" style="margin-top:0;">Add Customer Reference</h3>
       <input type="hidden" id="edit-id" />
-      <label>Customer Name</label>
-      <input type="text" id="cust-name" placeholder="e.g., Acme Corp" />
-      
-      <label>Region</label>
-      <select id="cust-region">
-        <option value="UAE">UAE</option>
-        <option value="Oman">Oman</option>
-        <option value="Egypt">Egypt</option>
-        <option value="South Africa">South Africa</option>
-        <option value="Others">Others</option>
-      </select>
 
-      <label>Industry / Solution Summary</label>
-      <input type="text" id="cust-industry" placeholder="e.g., Banking - Cloud Infrastructure Migration" />
+      <div class="form-grid">
+        <div>
+          <label>Customer Name *</label>
+          <input type="text" id="cust-name" placeholder="e.g., Acme Corp" />
+        </div>
+        <div>
+          <label>Region</label>
+          <select id="cust-region">
+            <option value="UAE">UAE</option>
+            <option value="Oman">Oman</option>
+            <option value="Egypt">Egypt</option>
+            <option value="South Africa">South Africa</option>
+            <option value="Others">Others</option>
+          </select>
+        </div>
+      </div>
 
-      <label>Case Study Details</label>
-      <textarea id="cust-casestudy" rows="4" placeholder="Challenge, deployed solution, and key outcomes..."></textarea>
+      <div class="form-grid">
+        <div>
+          <label>Industry / Solution Summary</label>
+          <input type="text" id="cust-industry" placeholder="e.g., Banking - HCI Migration" />
+        </div>
+        <div>
+          <label>Customer Logo URL (Optional)</label>
+          <input type="url" id="cust-logo" placeholder="https://example.com/logo.png" />
+        </div>
+      </div>
+
+      <label>Challenge</label>
+      <textarea id="cust-challenge" rows="2" placeholder="Business pain points, legacy bottlenecks, or compliance needs..."></textarea>
+
+      <label>Solution</label>
+      <textarea id="cust-solution" rows="3" placeholder="Architecture deployed, products used, and migration approach..."></textarea>
+
+      <label>Outcome</label>
+      <textarea id="cust-outcome" rows="2" placeholder="Measurable ROI, performance gains, TCO reduction, or SLA improvements..."></textarea>
 
       <div style="display:flex; gap:8px;">
         <button onclick="saveReference()">Save Reference</button>
@@ -99,7 +125,7 @@
 
     <!-- SEARCH & INDUSTRY FILTER BAR -->
     <div class="toolbar">
-      <input type="text" id="search-input" placeholder="Search customer name, solution, or keywords..." oninput="applyFilters()" />
+      <input type="text" id="search-input" placeholder="Search customer, challenge, solution, or outcome..." oninput="applyFilters()" />
       <select id="industry-filter" onchange="applyFilters()">
         <option value="All">All Industries / Solutions</option>
       </select>
@@ -202,10 +228,15 @@
       const filtered = allReferences.filter(item => {
         const matchesRegion = currentRegion === "All" || item.region === currentRegion;
         const matchesIndustry = selectedIndustry === "All" || item.industry === selectedIndustry;
-        const matchesSearch = !searchTerm ||
-          (item.name && item.name.toLowerCase().includes(searchTerm)) ||
-          (item.industry && item.industry.toLowerCase().includes(searchTerm)) ||
-          (item.caseStudy && item.caseStudy.toLowerCase().includes(searchTerm));
+        const searchableText = [
+          item.name,
+          item.industry,
+          item.challenge,
+          item.solution,
+          item.outcome,
+          item.caseStudy
+        ].filter(Boolean).join(" ").toLowerCase();
+        const matchesSearch = !searchTerm || searchableText.includes(searchTerm);
         return matchesRegion && matchesIndustry && matchesSearch;
       });
 
@@ -217,12 +248,35 @@
       filtered.forEach(item => {
         const card = document.createElement("div");
         card.className = "card";
+
+        const logoHtml = item.logoUrl
+          ? `<img src="${escapeHtml(item.logoUrl)}" alt="${escapeHtml(item.name)} logo" class="cust-logo" onerror="this.style.display='none'" />`
+          : "";
+
+        let detailsHtml = "";
+        if (item.challenge || item.solution || item.outcome) {
+          if (item.challenge) {
+            detailsHtml += `<div class="cs-section"><span class="cs-label">Challenge</span><div style="white-space:pre-line;">${escapeHtml(item.challenge)}</div></div>`;
+          }
+          if (item.solution) {
+            detailsHtml += `<div class="cs-section"><span class="cs-label">Solution</span><div style="white-space:pre-line;">${escapeHtml(item.solution)}</div></div>`;
+          }
+          if (item.outcome) {
+            detailsHtml += `<div class="cs-section"><span class="cs-label">Outcome</span><div style="white-space:pre-line;">${escapeHtml(item.outcome)}</div></div>`;
+          }
+        } else if (item.caseStudy) {
+          detailsHtml = `<p style="font-size:14px; line-height:1.5; white-space:pre-line;">${escapeHtml(item.caseStudy)}</p>`;
+        }
+
         card.innerHTML = `
           <div>
-            <span class="badge">${escapeHtml(item.region)}</span>
-            <h3 style="margin:10px 0 4px;">${escapeHtml(item.name)}</h3>
+            <div class="card-top">
+              <span class="badge">${escapeHtml(item.region)}</span>
+              ${logoHtml}
+            </div>
+            <h3 style="margin:6px 0 4px;">${escapeHtml(item.name)}</h3>
             <div style="font-size:13px; color:#475569; margin-bottom:10px;"><strong>${escapeHtml(item.industry)}</strong></div>
-            <p style="font-size:14px; line-height:1.5; white-space:pre-line;">${escapeHtml(item.caseStudy)}</p>
+            ${detailsHtml}
           </div>
           <div class="card-actions">
             <button class="outline" onclick="exportPdf('${item.id}')">Export PDF</button>
@@ -238,21 +292,43 @@
 
     function escapeHtml(str) {
       if (!str) return "";
-      return str.replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+      return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
     }
 
     window.exportPdf = (id) => {
       const item = allReferences.find(r => r.id === id);
       if (!item) return;
       const sheet = document.getElementById("print-sheet");
+
+      const logoHtml = item.logoUrl
+        ? `<img src="${escapeHtml(item.logoUrl)}" alt="Logo" style="max-height:56px; max-width:160px; object-fit:contain;" onerror="this.style.display='none'" />`
+        : "";
+
+      let bodyHtml = "";
+      if (item.challenge || item.solution || item.outcome) {
+        if (item.challenge) {
+          bodyHtml += `<h3 style="font-size:14px; text-transform:uppercase; color:#2563eb; margin:20px 0 6px;">Challenge</h3><p style="font-size:14px; line-height:1.7; color:#1e293b; white-space:pre-line; margin-top:0;">${escapeHtml(item.challenge)}</p>`;
+        }
+        if (item.solution) {
+          bodyHtml += `<h3 style="font-size:14px; text-transform:uppercase; color:#2563eb; margin:20px 0 6px;">Solution</h3><p style="font-size:14px; line-height:1.7; color:#1e293b; white-space:pre-line; margin-top:0;">${escapeHtml(item.solution)}</p>`;
+        }
+        if (item.outcome) {
+          bodyHtml += `<h3 style="font-size:14px; text-transform:uppercase; color:#2563eb; margin:20px 0 6px;">Outcome</h3><p style="font-size:14px; line-height:1.7; color:#1e293b; white-space:pre-line; margin-top:0;">${escapeHtml(item.outcome)}</p>`;
+        }
+      } else {
+        bodyHtml = `<h3 style="font-size:16px; color:#0f172a; margin-bottom:8px;">Case Study Overview</h3><p style="font-size:14px; line-height:1.7; color:#1e293b; white-space:pre-line;">${escapeHtml(item.caseStudy)}</p>`;
+      }
+
       sheet.innerHTML = `
-        <div style="border-bottom: 2px solid #2563eb; padding-bottom: 12px; margin-bottom: 20px;">
-          <span style="background:#dbeafe; color:#1e40af; padding:4px 10px; border-radius:4px; font-size:12px; font-weight:700;">${escapeHtml(item.region)}</span>
-          <h1 style="margin:12px 0 6px; font-size:26px; color:#0f172a;">${escapeHtml(item.name)}</h1>
-          <div style="font-size:15px; color:#475569;"><strong>${escapeHtml(item.industry)}</strong></div>
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom: 2px solid #2563eb; padding-bottom: 14px; margin-bottom: 20px;">
+          <div>
+            <span style="background:#dbeafe; color:#1e40af; padding:4px 10px; border-radius:4px; font-size:12px; font-weight:700;">${escapeHtml(item.region)}</span>
+            <h1 style="margin:12px 0 6px; font-size:26px; color:#0f172a;">${escapeHtml(item.name)}</h1>
+            <div style="font-size:15px; color:#475569;"><strong>${escapeHtml(item.industry)}</strong></div>
+          </div>
+          ${logoHtml}
         </div>
-        <h3 style="font-size:16px; color:#0f172a; margin-bottom:8px;">Case Study Overview</h3>
-        <p style="font-size:14px; line-height:1.7; color:#1e293b; white-space:pre-line;">${escapeHtml(item.caseStudy)}</p>
+        ${bodyHtml}
       `;
       sheet.classList.remove("hidden");
       window.print();
@@ -283,7 +359,10 @@
       document.getElementById("cust-name").value = "";
       document.getElementById("cust-region").value = "UAE";
       document.getElementById("cust-industry").value = "";
-      document.getElementById("cust-casestudy").value = "";
+      document.getElementById("cust-logo").value = "";
+      document.getElementById("cust-challenge").value = "";
+      document.getElementById("cust-solution").value = "";
+      document.getElementById("cust-outcome").value = "";
       document.getElementById("form-title").textContent = "Add Customer Reference";
       document.getElementById("editor-card").classList.remove("hidden");
     };
@@ -294,10 +373,13 @@
       const item = allReferences.find(r => r.id === id);
       if (!item) return;
       document.getElementById("edit-id").value = item.id;
-      document.getElementById("cust-name").value = item.name;
-      document.getElementById("cust-region").value = item.region;
-      document.getElementById("cust-industry").value = item.industry;
-      document.getElementById("cust-casestudy").value = item.caseStudy;
+      document.getElementById("cust-name").value = item.name || "";
+      document.getElementById("cust-region").value = item.region || "UAE";
+      document.getElementById("cust-industry").value = item.industry || "";
+      document.getElementById("cust-logo").value = item.logoUrl || "";
+      document.getElementById("cust-challenge").value = item.challenge || item.caseStudy || "";
+      document.getElementById("cust-solution").value = item.solution || "";
+      document.getElementById("cust-outcome").value = item.outcome || "";
       document.getElementById("form-title").textContent = "Edit Customer Reference";
       document.getElementById("editor-card").classList.remove("hidden");
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -309,7 +391,10 @@
         name: document.getElementById("cust-name").value.trim(),
         region: document.getElementById("cust-region").value,
         industry: document.getElementById("cust-industry").value.trim(),
-        caseStudy: document.getElementById("cust-casestudy").value.trim()
+        logoUrl: document.getElementById("cust-logo").value.trim(),
+        challenge: document.getElementById("cust-challenge").value.trim(),
+        solution: document.getElementById("cust-solution").value.trim(),
+        outcome: document.getElementById("cust-outcome").value.trim()
       };
       if (!payload.name) return alert("Customer Name is required.");
 
