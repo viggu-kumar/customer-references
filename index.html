@@ -171,6 +171,12 @@
       <div class="form-grid">
         <div>
           <label>Industry</label>
+          <div style="margin:10px 0 14px 0;">
+        <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-weight:600; color:#b45309;">
+          <input type="checkbox" id="cust-is-key" style="width:16px; height:16px; margin:0;" />
+          <span>⭐ Tag as Key Customer (Show in Key Customers Dashboard)</span>
+        </label>
+      </div>
           <select id="cust-industry-select" onchange="toggleCustomIndustry(this.value)">
             <option value="All Industry">All Industry</option>
             <option value="Banking & Securities">Banking & Securities</option>
@@ -247,7 +253,19 @@
     </div>
 
     <!-- REFERENCES LIST -->
-
+<!-- KEY CUSTOMERS REGION-WISE DASHBOARD -->
+    <div id="key-dashboard" class="card" style="background:#ffffff; border:1px solid #cbd5e1; margin-bottom:20px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+        <div>
+          <h2 style="margin:0; font-size:18px; color:#0f172a;">⭐ Key Customers Dashboard (By Region)</h2>
+          <p style="margin:2px 0 0 0; font-size:13px; color:#64748b;">Highlighted flagship accounts across RMEA</p>
+        </div>
+        <span id="key-total-badge" style="background:#fef3c7; color:#92400e; border:1px solid #f59e0b; padding:4px 10px; border-radius:999px; font-size:12.5px; font-weight:600;">
+          0 Key Customers
+        </span>
+      </div>
+      <div id="key-regions-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px;"></div>
+    </div>
 <div id="results-summary" style="font-size:13.5px; font-weight:600; color:#475569; margin-bottom:14px;"></div>
     
     <div id="references-grid" class="grid"></div>
@@ -361,11 +379,43 @@ function populateDropdowns() {
 
     window.applyFilters = () => renderCards();
 
+function renderKeyDashboard() {
+      const regions = ["UAE", "Oman", "Egypt", "South Africa", "Others"];
+      const keyCustomers = allReferences.filter(r => r.isKeyCustomer === true);
+      document.getElementById("key-total-badge").textContent = `${keyCustomers.length} Key Customer${keyCustomers.length === 1 ? "" : "s"}`;
+
+      const container = document.getElementById("key-regions-grid");
+      container.innerHTML = regions.map(reg => {
+        const regKeys = keyCustomers.filter(r => r.region === reg);
+        const listHtml = regKeys.length > 0
+          ? regKeys.map(c => `
+              <li style="padding:5px 0; border-bottom:1px solid #f1f5f9; display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                <span style="font-weight:600; color:#1e293b; font-size:13px;">${escapeHtml(c.name)}</span>
+                <span style="font-size:11px; color:#64748b; white-space:nowrap;">${escapeHtml(c.industry || "")}</span>
+              </li>
+            `).join("")
+          : `<li style="color:#94a3b8; font-size:12.5px; padding:6px 0;">No key customers tagged</li>`;
+
+        return `
+          <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <strong style="color:#0f172a; font-size:14px;">${reg}</strong>
+              <span style="background:#dbeafe; color:#1d4ed8; font-size:11.5px; font-weight:700; padding:2px 8px; border-radius:999px;">${regKeys.length}</span>
+            </div>
+            <ul style="list-style:none; padding:0; margin:0; max-height:180px; overflow-y:auto;">
+              ${listHtml}
+            </ul>
+          </div>
+        `;
+      }).join("");
+    }
+    
     function renderCards() {
       const grid = document.getElementById("references-grid");
       const searchTerm = document.getElementById("search-input").value.trim().toLowerCase();
       const selectedIndustry = document.getElementById("industry-filter").value;
       const selectedYear = document.getElementById("year-filter").value;
+      ${item.isKeyCustomer ? `<span style="background:#fef3c7; color:#b45309; border:1px solid #fcd34d; padding:2px 8px; border-radius:999px; font-size:11.5px; font-weight:700;">⭐ Key Customer</span>` : ""}
       grid.innerHTML = "";
 
       const filtered = allReferences.filter(item => {
@@ -467,6 +517,9 @@ function populateDropdowns() {
               <button class="outline" onclick="exportPdf('${item.id}')">Export PDF</button>
               <button onclick="editReference('${item.id}')">Edit / Add Details</button>
               <button class="danger" onclick="deleteReference('${item.id}')">Delete</button>
+              <button class="outline" onclick="toggleKeyCustomer('${item.id}', ${!item.isKeyCustomer})">
+  ${item.isKeyCustomer ? "★ Unmark Key" : "☆ Mark Key"}
+</button>
             </div>
           ` : ""}
         `;
@@ -916,6 +969,7 @@ window.filterRegion = (region, btn) => {
     }
 
     window.openForm = () => {
+      document.getElementById("cust-is-key").checked = false;
       document.getElementById("edit-id").value = "";
       document.getElementById("cust-name").value = "";
       document.getElementById("cust-region").value = "UAE";
@@ -935,6 +989,7 @@ window.filterRegion = (region, btn) => {
     window.editReference = (id) => {
       const item = allReferences.find(r => r.id === id);
       if (!item) return;
+      document.getElementById("cust-is-key").checked = Boolean(item.isKeyCustomer);
       document.getElementById("edit-id").value = item.id;
       document.getElementById("cust-name").value = item.name || "";
       document.getElementById("cust-region").value = item.region || "UAE";
@@ -992,6 +1047,7 @@ function getFormattedToday() {
         challenge: document.getElementById("cust-challenge").value.trim(),
         solution: document.getElementById("cust-solution").value.trim(),
         outcome: document.getElementById("cust-outcome").value.trim()
+        isKeyCustomer: document.getElementById("cust-is-key").checked
       };
       if (!payload.name) return alert("Customer Name is required.");
 
@@ -1008,6 +1064,15 @@ function getFormattedToday() {
       if (confirm("Delete this customer reference?")) {
         await deleteDoc(doc(db, "references", id));
       }
+    };
+    window.deleteReference = async (id) => {
+      if (confirm("Delete this customer reference permanently?")) {
+        await deleteDoc(doc(db, "references", id));
+      }
+    };
+
+    window.toggleKeyCustomer = async (id, makeKey) => {
+      await updateDoc(doc(db, "references", id), { isKeyCustomer: makeKey });
     };
   </script>
 </body>
