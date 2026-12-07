@@ -148,7 +148,25 @@
       <div class="form-grid">
         <div>
           <label>Industry</label>
-          <input type="text" id="cust-industry" placeholder="e.g., Government, Banking, Telecom" />
+          <select id="cust-industry-select" onchange="toggleCustomIndustry(this.value)">
+            <option value="All Industry">All Industry</option>
+            <option value="Banking & Securities">Banking & Securities</option>
+            <option value="Communications, Media & Services">Communications, Media & Services</option>
+            <option value="Education">Education</option>
+            <option value="Government">Government</option>
+            <option value="Healthcare Providers">Healthcare Providers</option>
+            <option value="Insurance">Insurance</option>
+            <option value="IT">IT</option>
+            <option value="Manufacturing & Natural Resources">Manufacturing & Natural Resources</option>
+            <option value="Retail">Retail</option>
+            <option value="SOE">SOE</option>
+            <option value="Transportation">Transportation</option>
+            <option value="Utilities">Utilities</option>
+            <option value="Wholesale Trade">Wholesale Trade</option>
+            <option value="Others">Others</option>
+            <option value="__custom__">+ Add Custom Industry...</option>
+          </select>
+          <input type="text" id="cust-industry-custom" class="hidden" placeholder="Type new industry name..." />
         </div>
         <div>
           <label>Products Deployed</label>
@@ -756,12 +774,40 @@ let authMode = "signin";
       renderCards();
     };
 
+    window.toggleCustomIndustry = (val) => {
+      const customInput = document.getElementById("cust-industry-custom");
+      if (val === "__custom__") {
+        customInput.classList.remove("hidden");
+        customInput.focus();
+      } else {
+        customInput.classList.add("hidden");
+        customInput.value = "";
+      }
+    };
+
+    function setIndustryFormValue(industryVal) {
+      const select = document.getElementById("cust-industry-select");
+      const customInput = document.getElementById("cust-industry-custom");
+      const cleanVal = String(industryVal || "All Industry").trim();
+      const optionExists = Array.from(select.options).some(opt => opt.value === cleanVal && opt.value !== "__custom__");
+
+      if (optionExists) {
+        select.value = cleanVal;
+        customInput.classList.add("hidden");
+        customInput.value = "";
+      } else {
+        select.value = "__custom__";
+        customInput.classList.remove("hidden");
+        customInput.value = cleanVal;
+      }
+    }
+
     window.openForm = () => {
       document.getElementById("edit-id").value = "";
       document.getElementById("cust-name").value = "";
       document.getElementById("cust-region").value = "UAE";
       document.getElementById("cust-year").value = "";
-      document.getElementById("cust-industry").value = "";
+      setIndustryFormValue("All Industry");
       document.getElementById("cust-products").value = "";
       clearLogo();
       document.getElementById("cust-challenge").value = "";
@@ -780,7 +826,7 @@ let authMode = "signin";
       document.getElementById("cust-name").value = item.name || "";
       document.getElementById("cust-region").value = item.region || "UAE";
       document.getElementById("cust-year").value = item.yearOfSale || "";
-      document.getElementById("cust-industry").value = item.industry || "";
+      setIndustryFormValue(item.industry || "All Industry");
       document.getElementById("cust-products").value = item.products || "";
       document.getElementById("cust-logo-file").value = "";
       document.getElementById("cust-logo").value = item.logoUrl || "";
@@ -795,11 +841,15 @@ let authMode = "signin";
 
     window.saveReference = async () => {
       const id = document.getElementById("edit-id").value;
+      const selectedInd = document.getElementById("cust-industry-select").value;
+      const customInd = document.getElementById("cust-industry-custom").value.trim();
+      const finalIndustry = selectedInd === "__custom__" ? (customInd || "Others") : selectedInd;
+
       const payload = {
         name: document.getElementById("cust-name").value.trim(),
         region: document.getElementById("cust-region").value,
         yearOfSale: document.getElementById("cust-year").value.trim(),
-        industry: document.getElementById("cust-industry").value.trim(),
+        industry: finalIndustry,
         products: document.getElementById("cust-products").value.trim(),
         logoUrl: document.getElementById("cust-logo").value.trim(),
         challenge: document.getElementById("cust-challenge").value.trim(),
@@ -815,7 +865,7 @@ let authMode = "signin";
       }
       closeForm();
     };
-
+    
     window.deleteReference = async (id) => {
       if (confirm("Delete this customer reference?")) {
         await deleteDoc(doc(db, "references", id));
